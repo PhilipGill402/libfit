@@ -32,6 +32,84 @@ static uint8_t fit_crc_check(const fit_header_t* header, uint16_t crc) {
     return header->crc == crc;
 }
 
+static uint8_t fit_read_data(FILE* stream, uint8_t* buffer, size_t num_bytes) {
+    size_t bytes_read = fread(buffer, 1, num_bytes, stream);
+    if (bytes_read != num_bytes)
+        return 0;
+
+    return 1;
+}
+
+static fit_error_t fit_decode_uint(const uint8_t* buffer, size_t count, uint8_t architecture, uint64_t* result) {
+    if (!buffer || !result)
+        return FIT_ERR_FORMAT;
+
+    if (count == 1) {
+        *result = buffer[0];
+        if (architecture != 0 && architecture != 1)
+            return FIT_ERR_FORMAT;
+
+        return FIT_OK;
+    } else if (count == 2) {
+        uint16_t ret = 0;
+        if (architecture == 0)
+            ret = ((uint16_t)buffer[1] << 8) |
+                   (uint16_t)buffer[0]; 
+        else if (architecture == 1)
+            ret = ((uint16_t)buffer[0] << 8) |
+                   (uint16_t)buffer[1];
+        else
+            return FIT_ERR_FORMAT;
+        
+        *result = ret;
+        return FIT_OK;
+    } else if (count == 4) {
+        uint32_t ret = 0;
+        if (architecture == 0)
+            ret = ((uint32_t)buffer[3] << 24) |
+                  ((uint32_t)buffer[2] << 16) |
+                  ((uint32_t)buffer[1] << 8) |
+                  ((uint32_t)buffer[0]);
+        else if (architecture == 1)
+            ret = ((uint32_t)buffer[0] << 24) |
+                  ((uint32_t)buffer[1] << 16) |
+                  ((uint32_t)buffer[2] << 8) |
+                  ((uint32_t)buffer[3]);
+        else
+            return FIT_ERR_FORMAT;
+
+        *result = ret;
+        return FIT_OK;
+    } else if (count == 8) {
+        uint64_t ret = 0;
+        if (architecture == 0)
+            ret = ((uint64_t)buffer[7] << 56) |
+                  ((uint64_t)buffer[6] << 48) |
+                  ((uint64_t)buffer[5] << 40) |
+                  ((uint64_t)buffer[4] << 32) |
+                  ((uint64_t)buffer[3] << 24) |
+                  ((uint64_t)buffer[2] << 16) |
+                  ((uint64_t)buffer[1] << 8)  |
+                  ((uint64_t)buffer[0]);
+        else if (architecture == 1)
+            ret = ((uint64_t)buffer[0] << 56) |
+                  ((uint64_t)buffer[1] << 48) |
+                  ((uint64_t)buffer[2] << 40) |
+                  ((uint64_t)buffer[3] << 32) |
+                  ((uint64_t)buffer[4] << 24) |
+                  ((uint64_t)buffer[5] << 16) |
+                  ((uint64_t)buffer[6] << 8)  |
+                  ((uint64_t)buffer[7]);
+        else
+            return FIT_ERR_FORMAT;
+
+        *result = ret;
+        return FIT_OK;
+    }
+
+    return FIT_ERR_FORMAT;
+}
+
 fit_record_header_t fit_parse_record_header(const fit_file_t* file) {
     uint8_t byte = 0;
     size_t bytes_read = fread(&byte, 1, 1, file->stream);
@@ -105,6 +183,109 @@ fit_error_t fit_parse_header(fit_file_t* file, fit_header_t* header) {
         return FIT_ERR_HEADER;
 
     return FIT_OK;
+}
+
+fit_error_t fit_parse_definition(fit_file_t* file, fit_definition_t* definition, uint8_t has_developer_data) {
+    if (!file || !file->stream || !definition)
+        return FIT_ERR_INVALID_ARGUMENT;
+    
+    fit_error_t err = FIT_OK;
+    
+    uint8_t buffer[2];
+    if (!fit_read_data(file->stream, buffer, 2)) {
+        err = FIT_ERR_IO;
+        goto parse_definitions_cleanup;
+    }
+
+    definition->architecture = buffer[1]; // ignore reserved byte
+
+    uint8_t global_number_buff[2];
+    if (!fit_read_data(file->stream, global_number_buff, 2)) {
+        err = FIT_ERR_IO;
+        goto parse_definitions_cleanup;
+    }
+
+    uint64_t global_number = 0;
+    err = fit_decode_uint(global_number_buff, 2, definition->architecture, &global_number);
+    if (err != FIT_OK)
+        goto parse_definitions_cleanup;
+
+    definition->global_number = (uint16_t)global_number;
+
+    uint8_t num_fields = 0;
+    if (!fit_read_data(file->stream, &num_fields, 1)) {
+        err = FIT_ERR_IO;
+        goto parse_definitions_cleanup;
+    }
+
+    definition->num_fields = num_fields;
+    if (num_fields != 0) {
+        definition->field_definitions = malloc(sizeof(fit_field_definition_t) * definition->num_fields);
+        if (!definition->field_definitions) {
+            err = FIT_ERR_MEMORY;
+            goto parse_definitions_cleanup;
+        }
+
+        for (size_t i = 0; i < definition->num_fields; ++i) {
+            uint8_t buffer[3]; 
+            if (!fit_read_data(file->stream, buffer, 3)) {
+                err = FIT_ERR_IO;
+                goto parse_definitions_cleanup;
+            }
+
+            definition->field_definitions[i].field_number = buffer[0];
+            definition->field_definitions[i].size = buffer[1];
+            definition->field_definitions[i].base_type = buffer[2];
+        }
+    }
+
+    if (has_developer_data) {
+        uint8_t count = 0;
+        if (!fit_read_data(file->stream, &count, 1)) {
+            err = FIT_ERR_IO;
+            goto parse_definitions_cleanup;
+        }
+
+        definition->num_dev_fields = count;
+        if (count != 0) {
+            definition->developer_definitions = malloc(sizeof(fit_dev_definition_t) * definition->num_dev_fields);
+            if (!definition->developer_definitions) {
+                err = FIT_ERR_MEMORY;
+                goto parse_definitions_cleanup;
+            }
+
+            for (size_t i = 0; i < definition->num_dev_fields; ++i) {
+                uint8_t buffer[3]; 
+                if (!fit_read_data(file->stream, buffer, 3)) {
+                    err = FIT_ERR_IO;
+                    goto parse_definitions_cleanup;
+                }
+
+                definition->developer_definitions[i].dev_number = buffer[0];
+                definition->developer_definitions[i].size = buffer[1];
+                definition->developer_definitions[i].dev_idx = buffer[2];
+            }
+        } 
+        
+    }
+
+    definition->is_valid = 1;
+    return FIT_OK;
+
+parse_definitions_cleanup:
+    if (definition->field_definitions) {
+        free(definition->field_definitions);
+        definition->field_definitions = NULL;
+    }
+
+    if (definition->developer_definitions) {
+        free(definition->developer_definitions);
+        definition->developer_definitions = NULL;
+    }
+
+    *definition = (fit_definition_t){0};
+
+    return err;
 }
 
 

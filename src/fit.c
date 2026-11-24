@@ -41,13 +41,23 @@ fit_file_t* fit_open(const char* pathname) {
 
 fit_error_t fit_parse(fit_file_t* file) {
     fit_header_t header = { 0 };
-    fit_error_t ret = fit_parse_header(file, &header);
-    if (ret != FIT_OK)
-        return ret;
+    fit_error_t err = fit_parse_header(file, &header);
+    if (err != FIT_OK)
+        return err;
 
     fit_record_header_t record_header = fit_parse_record_header(file);
     if (record_header.type == FIT_INVALID)
         return FIT_ERR_FORMAT;
+    
+    if (record_header.type == FIT_DEFINITION) {
+        fit_definition_t def = { 0 };
+        err = fit_parse_definition(file, &def, record_header.data);
+        if (err != FIT_OK)
+            return err;
+
+        printf("%d\n", def.num_fields);
+    }
+    
 
     return FIT_OK;
 }
