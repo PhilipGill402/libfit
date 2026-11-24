@@ -1,4 +1,5 @@
 #include "fit_reader.h"
+#include "fit_intern.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,6 +30,38 @@ static uint8_t fit_crc_check(const fit_header_t* header, uint16_t crc) {
         return 1;
     
     return header->crc == crc;
+}
+
+fit_record_header_t fit_parse_record_header(const fit_file_t* file) {
+    uint8_t byte = 0;
+    size_t bytes_read = fread(&byte, 1, 1, file->stream);
+    fit_record_header_t header = {
+        .type = FIT_INVALID,
+        .data = 0,
+        .local_number = 0,
+    };
+
+    if (bytes_read != 1)
+        return header;
+
+    if (byte & (1 << 7)) {
+        header.type = FIT_TIMESTAMP;
+        header.local_number = (byte >> 5) & 0x3;
+        header.data = byte & 0x1F;
+        return header;
+    }
+
+    if (byte & (1 << 6)) {
+        header.type = FIT_DEFINITION;
+        if (byte & (1 << 5))
+            header.data = 1;
+    } else {
+        header.type = FIT_DATA;
+    }
+    
+    header.local_number = byte & 0xF;
+
+    return header;
 }
 
 fit_error_t fit_parse_header(fit_file_t* file, fit_header_t* header) {
@@ -73,3 +106,5 @@ fit_error_t fit_parse_header(fit_file_t* file, fit_header_t* header) {
 
     return FIT_OK;
 }
+
+

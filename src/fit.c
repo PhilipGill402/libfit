@@ -45,6 +45,10 @@ fit_error_t fit_parse(fit_file_t* file) {
     if (ret != FIT_OK)
         return ret;
 
+    fit_record_header_t record_header = fit_parse_record_header(file);
+    if (record_header.type == FIT_INVALID)
+        return FIT_ERR_FORMAT;
+
     return FIT_OK;
 }
 

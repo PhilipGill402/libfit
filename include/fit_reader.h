@@ -3,7 +3,9 @@
 
 #include <stdint.h>
 #include "fit_defs.h"
-#include "fit_intern.h"
+
+typedef struct fit_file fit_file_t;
+typedef struct fit_record_header fit_record_header_t;
 
 typedef struct fit_header {
     uint8_t header_size;
@@ -14,5 +16,6 @@ typedef struct fit_header {
 } fit_header_t;
 
 fit_error_t fit_parse_header(fit_file_t* file, fit_header_t* header);
+fit_record_header_t fit_parse_record_header(const fit_file_t* file);
 
 #endif
