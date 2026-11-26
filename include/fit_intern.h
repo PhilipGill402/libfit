@@ -31,23 +31,6 @@
 #define FIT_GLOBAL_EVENT        21
 #define FIT_GLOBAL_ACTIVITY     34
 
-#define FIT_FIELD_TIMESTAMP         253
-#define FIT_FIELD_POSITION_LAT      0
-#define FIT_FIELD_POSITION_LONG     1
-#define FIT_FIELD_ALTITUDE          2
-#define FIT_FIELD_HEART_RATE        3
-#define FIT_FIELD_CADENCE           4
-#define FIT_FIELD_DISTANCE          5
-#define FIT_FIELD_SPEED             6
-#define FIT_FIELD_POWER             7
-#define FIT_FIELD_GRADE             9
-#define FIT_FIELD_TEMPERATURE       13
-#define FIT_FIELD_ACCUMULATED_POWER 29
-#define FIT_FIELD_GPS_ACCURACY      31
-#define FIT_FIELD_VERTICAL_SPEED    32
-#define FIT_FIELD_CALORIES          33
-#define FIT_FIELD_ENHANCED_SPEED    73
-#define FIT_FIELD_ENHANCED_ALTITUDE 78
 
 struct fit_file {
     FILE* stream;
