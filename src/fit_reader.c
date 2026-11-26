@@ -471,6 +471,8 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
     if (!file || !file->stream || !definition)
         return FIT_ERR_INVALID_ARGUMENT;
     
+    fit_record_t record = { 0 };
+    fit_session_t session = { 0 };
     for (size_t i = 0; i < definition->num_fields; ++i) {
         const fit_field_definition_t* field = &definition->field_definitions[i];
         
@@ -498,25 +500,13 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
         switch(definition->global_number) {
             case FIT_GLOBAL_FILE_ID: break;
             case FIT_GLOBAL_SESSION: {
-                fit_session_t session = { 0 };
                 fit_error_t err = fit_interpret_session_field(&session, field, &value);
-                if (err != FIT_OK)
-                    break;
-
-                if (!fit_session_append(file, &session))
-                    return FIT_ERR_MEMORY;
             } break;
 
             case FIT_GLOBAL_LAP: break;
             
             case FIT_GLOBAL_RECORD: {
-                fit_record_t record = { 0 };
                 fit_error_t err = fit_interpret_record_field(&record, field, &value);
-                if (err != FIT_OK)
-                    break;
-
-                if (!fit_record_append(file, &record))
-                    return FIT_ERR_MEMORY;
             } break;
 
             case FIT_GLOBAL_EVENT: break;
@@ -537,6 +527,20 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
             return FIT_ERR_IO;
 
         // TODO: parse definition data
+    }
+
+    switch (definition->global_number) {
+        case FIT_GLOBAL_RECORD: {
+            if (!fit_record_append(file, &record))
+                return FIT_ERR_MEMORY;
+        } break;
+
+        case FIT_GLOBAL_SESSION: {
+            if (!fit_session_append(file, &session))
+                return FIT_ERR_MEMORY;
+        } break;
+
+        default: break;
     }
 
     return FIT_OK;
