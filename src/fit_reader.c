@@ -289,6 +289,15 @@ static void fit_value_free(fit_value_t* value) {
     *value = (fit_value_t){ 0 };
 }
 
+static uint32_t fit_expand_timestamp(uint32_t previous_timestamp, uint8_t offset) {
+    uint32_t timestamp = (previous_timestamp & ~0x1Fu) | (uint32_t)(offset & 0x1F);
+
+    if (offset < previous_timestamp)
+        timestamp += 0x20u;
+
+    return timestamp;
+}
+
 fit_record_header_t fit_parse_record_header(const fit_file_t* file) {
     uint8_t byte = 0;
     size_t bytes_read = fread(&byte, 1, 1, file->stream);
@@ -467,20 +476,39 @@ parse_definitions_cleanup:
     return err;
 }
 
-fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition) {
-    if (!file || !file->stream || !definition)
+fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition, const fit_record_header_t* record_header) {
+    if (!file || !file->stream || !definition || !record_header)
         return FIT_ERR_INVALID_ARGUMENT;
+
+    uint8_t compressed = (record_header->type == FIT_TIMESTAMP);
+    if (compressed && !file->has_previous_timestamp)
+        return FIT_ERR_FORMAT;
+
+    uint32_t timestamp = 0;
+    if (compressed)
+        timestamp = fit_expand_timestamp(file->previous_timestamp, record_header->data);
+
     
     fit_record_t record = { 0 };
     fit_session_t session = { 0 };
+
+    if (compressed && definition->global_number == FIT_GLOBAL_RECORD) {
+        record.timestamp = timestamp;
+        record.valid_fields |= FIT_RECORD_TIMESTAMP;
+    }
+
     for (size_t i = 0; i < definition->num_fields; ++i) {
         const fit_field_definition_t* field = &definition->field_definitions[i];
         
         if (field->size == 0)
             continue;
-
+        
+        // timestamp was given in a compressed header
+        if (compressed && field->field_number == FIT_FIELD_TIMESTAMP)
+            continue;
+        
         uint8_t buffer[255];
-        if (!fit_read_data(file->stream, buffer, field->size)) 
+        if (!fit_read_data(file->stream, buffer, field->size))
             return FIT_ERR_IO;
         
         fit_value_t value = { 0 };
@@ -496,17 +524,21 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
             fit_value_free(&value);
             return err;
         }
-
+        
         switch(definition->global_number) {
             case FIT_GLOBAL_FILE_ID: break;
             case FIT_GLOBAL_SESSION: {
-                fit_error_t err = fit_interpret_session_field(&session, field, &value);
+                err = fit_interpret_session_field(&session, field, &value);
             } break;
 
             case FIT_GLOBAL_LAP: break;
             
             case FIT_GLOBAL_RECORD: {
-                fit_error_t err = fit_interpret_record_field(&record, field, &value);
+                err = fit_interpret_record_field(&record, field, &value);
+                if (!compressed && field->field_number == FIT_FIELD_TIMESTAMP && value.is_valid && value.base_type == FIT_BASE_TYPE_U32BIT) {
+                    file->previous_timestamp = (uint32_t)value.value.unsigned_value;
+                    file->has_previous_timestamp = 1;
+                }
             } break;
 
             case FIT_GLOBAL_EVENT: break;
@@ -514,6 +546,9 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
         }
 
         fit_value_free(&value);
+
+        if (err != FIT_OK)
+            return err;
     }
 
     for (size_t i = 0; i < definition->num_dev_fields; ++i) {
@@ -526,7 +561,7 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
         if (!fit_read_data(file->stream, buffer, dev->size))
             return FIT_ERR_IO;
 
-        // TODO: parse definition data
+        // TODO: parse developer data
     }
 
     switch (definition->global_number) {
@@ -541,6 +576,11 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
         } break;
 
         default: break;
+    }
+
+    if (compressed) {
+        file->previous_timestamp = timestamp;
+        file->has_previous_timestamp = 1;
     }
 
     return FIT_OK;

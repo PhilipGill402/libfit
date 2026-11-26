@@ -42,6 +42,9 @@ struct fit_file {
     fit_session_t* sessions;
     size_t session_count;
     size_t session_capacity;
+
+    uint8_t has_previous_timestamp;
+    uint32_t previous_timestamp;
 };
 
 typedef enum {

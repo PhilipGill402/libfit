@@ -72,6 +72,16 @@ fit_error_t fit_interpret_session_field(fit_session_t* session, const fit_field_
 
             session->total_calories = (uint16_t)value->value.unsigned_value;
             session->valid_fields |= FIT_SESSION_TOTAL_CALORIES;
-        }
+        } break;
+
+        case FIT_SESSION_FIELD_AVG_HEART_RATE: {
+            if (value->base_type != FIT_BASE_TYPE_U8BIT)
+                return FIT_ERR_FORMAT;
+
+            session->avg_heart_rate = (uint8_t)value->value.unsigned_value;
+            session->valid_fields |= FIT_SESSION_AVG_HEART_RATE;
+        } break;
     }
+
+    return FIT_OK;
 }

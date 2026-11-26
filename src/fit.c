@@ -81,17 +81,18 @@ fit_error_t fit_parse(fit_file_t* file) {
             fit_definition_t temp = { 0 };
             err = fit_parse_definition(file, &temp, record_header.data);
             if (err != FIT_OK) {
-                printf("%d\n", err);
+                printf("DEFINITION: %d\n", err);
                 goto parse_cleanup;
             }
             
             fit_definition_free(&defs[record_header.local_number]);
             defs[record_header.local_number] = temp;
-        } else if (record_header.type == FIT_DATA) {
+        } else if (record_header.type == FIT_DATA || record_header.type == FIT_TIMESTAMP) {
             const fit_definition_t* def = &defs[record_header.local_number];
-            err = fit_parse_data(file, def);
+            err = fit_parse_data(file, def, &record_header);
             if (err != FIT_OK) {
-                printf("%d\n", err);
+                printf("DATA: %d\n", err);
+                printf("record_header.type: %d\n", record_header.type);
                 goto parse_cleanup;
             }
         }
