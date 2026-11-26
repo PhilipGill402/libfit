@@ -1,6 +1,7 @@
 #include "fit_reader.h"
 #include "fit_intern.h"
 #include "fit_record.h"
+#include "fit_session.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -20,6 +21,15 @@ static uint8_t fit_records_realloc(fit_file_t* file) {
     return 1;
 }
 
+static uint8_t fit_sessions_realloc(fit_file_t* file) {
+    file->sessions = realloc(file->sessions, sizeof(fit_session_t) * file->session_capacity * 2);
+    if (!file->sessions)
+        return 0;
+
+    file->session_capacity *= 2;
+    return 1;
+}
+
 static uint8_t fit_record_append(fit_file_t* file, fit_record_t* record) {
     while (file->record_count >= file->record_capacity) {
         if (!fit_records_realloc(file))
@@ -29,7 +39,18 @@ static uint8_t fit_record_append(fit_file_t* file, fit_record_t* record) {
     file->records[file->record_count++] = *record;
 
     return 1;
-} 
+}
+
+static uint8_t fit_session_append(fit_file_t* file, fit_session_t* session) {
+    while (file->session_count >= file->session_capacity) {
+        if (!fit_sessions_realloc(file))
+            return 0;
+    }
+
+    file->sessions[file->session_count++] = *session;
+
+    return 1;
+}
 
 static uint16_t fit_crc_update(uint16_t crc, uint8_t byte) {
     uint8_t lower = byte & 0xF;
@@ -449,7 +470,7 @@ parse_definitions_cleanup:
 fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition) {
     if (!file || !file->stream || !definition)
         return FIT_ERR_INVALID_ARGUMENT;
-
+    
     for (size_t i = 0; i < definition->num_fields; ++i) {
         const fit_field_definition_t* field = &definition->field_definitions[i];
         
@@ -476,7 +497,16 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition)
 
         switch(definition->global_number) {
             case FIT_GLOBAL_FILE_ID: break;
-            case FIT_GLOBAL_SESSION: break;
+            case FIT_GLOBAL_SESSION: {
+                fit_session_t session = { 0 };
+                fit_error_t err = fit_interpret_session_field(&session, field, &value);
+                if (err != FIT_OK)
+                    break;
+
+                if (!fit_session_append(file, &session))
+                    return FIT_ERR_MEMORY;
+            } break;
+
             case FIT_GLOBAL_LAP: break;
             
             case FIT_GLOBAL_RECORD: {

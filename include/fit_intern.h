@@ -34,9 +34,14 @@
 
 struct fit_file {
     FILE* stream;
+    
     fit_record_t* records;
     size_t record_count;
     size_t record_capacity;
+
+    fit_session_t* sessions;
+    size_t session_count;
+    size_t session_capacity;
 };
 
 typedef enum {

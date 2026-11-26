@@ -13,28 +13,44 @@ static void fit_definition_free(fit_definition_t* def) {
 }
 
 fit_file_t* fit_open(const char* pathname) {
+    fit_file_t* file = NULL; 
     FILE* stream = fopen(pathname, "r");
     if (!stream)
-        return NULL;
+        goto fit_open_cleanup;
 
-    struct fit_file* file = malloc(sizeof(struct fit_file));
-    if (!file) {
-        fclose(stream);
-        return NULL;
-    }
-    
+    file = calloc(1, sizeof(fit_file_t));
+    if (!file)
+        goto fit_open_cleanup;
+
     file->stream = stream;
+    
     file->records = malloc(sizeof(fit_record_t) * 10);
-    if (!file->records) {
-        fclose(stream);
-        free(file);
-        return NULL;
-    }
+    if (!file->records)
+        goto fit_open_cleanup;
     
     file->record_count = 0;
     file->record_capacity = 10;
 
+    file->sessions = malloc(sizeof(fit_session_t) * 3);
+    if (!file->sessions)
+        goto fit_open_cleanup;
+
+    file->session_count = 0;
+    file->session_capacity = 3;
+
     return file;
+
+fit_open_cleanup:
+    if (stream)
+        fclose(stream);
+    
+    if (file) {
+        free(file->records);
+        free(file->sessions);
+        free(file);
+    }
+
+    return NULL;
 }
 
 fit_error_t fit_parse(fit_file_t* file) {
@@ -98,6 +114,17 @@ const fit_record_t* fit_get_record(const fit_file_t* file, size_t idx) {
         return NULL;
 
     return &file->records[idx];
+}
+
+size_t fit_session_count(const fit_file_t* file) {
+    return file->session_count;
+}
+
+const fit_session_t* fit_get_session(const fit_file_t* file, size_t idx) {
+    if (idx > file->session_count)
+        return NULL;
+
+    return &file->sessions[idx];
 }
 
 void fit_close(fit_file_t* file) {

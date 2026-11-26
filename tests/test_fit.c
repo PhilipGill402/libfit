@@ -15,14 +15,17 @@ int main(void) {
         printf("Parsing Failed\n");
     else
         printf("Parsing Succeeded\n");
-
+    
     printf("%zu\n", fit_record_count(file));
-    for (size_t i = 0; i < fit_record_count(file); ++i) {
-        const fit_record_t* record = fit_get_record(file, i);
+    printf("%zu\n", fit_session_count(file));
+    for (size_t i = 0; i < fit_session_count(file); ++i) {
+        const fit_session_t* session = fit_get_session(file, i);
         
-        if (record->valid_fields & FIT_RECORD_TIMESTAMP)
-            printf("%u\n", record->timestamp);
+        if (session->valid_fields & FIT_SESSION_TOTAL_DISTANCE)
+            printf("%f\n", session->total_distance);
     }
+
+
 
     fit_close(file);
 }
