@@ -3,15 +3,13 @@
 #include "fit_reader.h"
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 
-static int fit_records_realloc(fit_file_t* file) {
-    file->records = realloc(file->records, sizeof(fit_record_t) * file->record_capacity * 2);
-    if (!file->records)
-        return -1;
-
-    file->record_capacity *= 2;
-    return 0;
+static void fit_definition_free(fit_definition_t* def) {
+    free(def->field_definitions);
+    free(def->developer_definitions);
+    memset(def, 0, sizeof(fit_definition_t));
 }
 
 fit_file_t* fit_open(const char* pathname) {
@@ -41,29 +39,66 @@ fit_file_t* fit_open(const char* pathname) {
 
 fit_error_t fit_parse(fit_file_t* file) {
     fit_header_t header = { 0 };
+    fit_definition_t defs[16] = { 0 };
     fit_error_t err = fit_parse_header(file, &header);
     if (err != FIT_OK)
-        return err;
+        goto parse_cleanup;
 
-    fit_record_header_t record_header = fit_parse_record_header(file);
-    if (record_header.type == FIT_INVALID)
-        return FIT_ERR_FORMAT;
-    
-    if (record_header.type == FIT_DEFINITION) {
-        fit_definition_t def = { 0 };
-        err = fit_parse_definition(file, &def, record_header.data);
-        if (err != FIT_OK)
-            return err;
+    uint64_t data_end = (uint64_t)header.header_size + header.data_size;
+    while (1) {
+        int64_t pos = ftell(file->stream);
+        if (pos < 0) {
+            err = FIT_ERR_IO;
+            goto parse_cleanup;
+        }
 
-        printf("%d\n", def.num_fields);
+        if ((uint64_t)pos >= data_end)
+            break;
+
+        fit_record_header_t record_header = fit_parse_record_header(file);
+        if (record_header.type == FIT_INVALID) {
+            err = FIT_ERR_FORMAT;
+            goto parse_cleanup;
+        }
+
+        if (record_header.type == FIT_DEFINITION) {
+            fit_definition_t temp = { 0 };
+            err = fit_parse_definition(file, &temp, record_header.data);
+            if (err != FIT_OK) {
+                printf("%d\n", err);
+                goto parse_cleanup;
+            }
+            
+            fit_definition_free(&defs[record_header.local_number]);
+            defs[record_header.local_number] = temp;
+        } else if (record_header.type == FIT_DATA) {
+            const fit_definition_t* def = &defs[record_header.local_number];
+            err = fit_parse_data(file, def);
+            if (err != FIT_OK) {
+                printf("%d\n", err);
+                goto parse_cleanup;
+            }
+        }
     }
     
+    err = FIT_OK;
+parse_cleanup:
+    for (size_t i = 0; i < 16; ++i)
+        fit_definition_free(&defs[i]);
 
-    return FIT_OK;
+    return err;
 }
 
-size_t fit_record_count(const fit_file_t* file);
-const fit_record_t* fit_get_record(const fit_file_t* file, size_t idx);
+size_t fit_record_count(const fit_file_t* file) {
+    return file->record_count;
+}
+
+const fit_record_t* fit_get_record(const fit_file_t* file, size_t idx) {
+    if (idx > file->record_count)
+        return NULL;
+
+    return &file->records[idx];
+}
 
 void fit_close(fit_file_t* file) {
     if (!file)

@@ -8,7 +8,8 @@ typedef enum {
     FIT_ERR_HEADER,
     FIT_ERR_CRC,
     FIT_ERR_FORMAT,
-    FIT_ERR_INVALID_ARGUMENT
+    FIT_ERR_INVALID_ARGUMENT,
+    FIT_ERR_UNSUPPORTED
 } fit_error_t;
 
 #endif
