@@ -125,6 +125,31 @@ static void print_lap_data(const fit_lap_t* lap, size_t i) {
         printf("\tSport: %u\n", (unsigned)lap->sport);
 }
 
+static void print_event_data(const fit_event_t* event, size_t i) {
+    if (!event)
+        return;
+
+    printf("Event %zu:\n", i);
+
+    if (event->valid_fields & FIT_EVENT_TIMESTAMP)
+        printf("\tTimestamp: %u\n", (unsigned)event->timestamp);
+
+    if (event->valid_fields & FIT_EVENT_EVENT)
+        printf("\tEvent: %u\n", (unsigned)event->event);
+
+    if (event->valid_fields & FIT_EVENT_EVENT_TYPE)
+        printf("\tEvent Type: %u\n", (unsigned)event->event_type);
+
+    if (event->valid_fields & FIT_EVENT_DATA16)
+        printf("\tData16: %u\n", (unsigned)event->data16);
+
+    if (event->valid_fields & FIT_EVENT_DATA)
+        printf("\tData: %u\n", (unsigned)event->data);
+
+    if (event->valid_fields & FIT_EVENT_EVENT_GROUP)
+        printf("\tEvent Group: %u\n", (unsigned)event->event_group);
+}
+
 int main(void) {
     fit_file_t* file = fit_open("tests/activity.fit");
     if (!file) {
@@ -144,6 +169,7 @@ int main(void) {
     printf("Records Parsed: %zu\n", fit_record_count(file));
     printf("Sessions Parsed: %zu\n", fit_session_count(file));
     printf("Laps Parsed: %zu\n", fit_lap_count(file));
+    printf("Events Parsed: %zu\n", fit_event_count(file));
 
     const fit_file_id_t* file_id = fit_get_file_id(file);
     print_file_id(file_id);
@@ -162,6 +188,11 @@ int main(void) {
     for (size_t i = 0; i < fit_lap_count(file); ++i) {
         const fit_lap_t* lap = fit_get_lap(file, i);
         print_lap_data(lap, i);
+    }
+
+    for (size_t i = 0; i < fit_event_count(file); ++i) {
+        const fit_event_t* event = fit_get_event(file, i);
+        print_event_data(event, i);
     }
 
     fit_close(file);

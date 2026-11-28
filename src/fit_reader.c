@@ -4,6 +4,7 @@
 #include "fit_session.h"
 #include "fit_file_id.h"
 #include "fit_lap.h"
+#include "fit_event.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -38,6 +39,25 @@ static uint8_t fit_sessions_realloc(fit_file_t* file) {
         return 0;
 
     file->session_capacity *= 2;
+    return 1;
+}
+
+static uint8_t fit_events_realloc(fit_file_t* file) {
+    file->events = realloc(file->events, sizeof(fit_event_t) * file->event_capacity * 2);
+    if (!file->events)
+        return 0;
+
+    file->event_capacity *= 2;
+    return 1;
+}
+
+static uint8_t fit_event_append(fit_file_t* file, fit_event_t* event) {
+    while (file->event_count >= file->event_capacity) {
+        if (!fit_events_realloc(file))
+            return 0;
+    }
+
+    file->events[file->event_count++] = *event;
     return 1;
 }
 
@@ -515,6 +535,7 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     fit_session_t session = { 0 };
     fit_file_id_t file_id = { 0 };
     fit_lap_t lap = { 0 };
+    fit_event_t event = { 0 };
 
     if (compressed && definition->global_number == FIT_GLOBAL_RECORD) {
         record.timestamp = timestamp;
@@ -570,7 +591,10 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
                 }
             } break;
 
-            case FIT_GLOBAL_EVENT: break;
+            case FIT_GLOBAL_EVENT: {
+                err = fit_interpret_event_field(&event, field, &value);
+            } break;
+
             case FIT_GLOBAL_ACTIVITY: break;
         }
 
@@ -610,6 +634,11 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
 
         case FIT_GLOBAL_SESSION: {
             if (!fit_session_append(file, &session))
+                return FIT_ERR_MEMORY;
+        } break;
+
+        case FIT_GLOBAL_EVENT: {
+            if (!fit_event_append(file, &event))
                 return FIT_ERR_MEMORY;
         } break;
 

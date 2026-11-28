@@ -6,6 +6,7 @@
 #include "fit_session.h"
 #include "fit_file_id.h"
 #include "fit_lap.h"
+#include "fit_event.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -21,6 +22,8 @@ size_t fit_session_count(const fit_file_t* file);
 const fit_session_t* fit_get_session(const fit_file_t* file, size_t idx);
 size_t fit_lap_count(const fit_file_t* file);
 const fit_lap_t* fit_get_lap(const fit_file_t* file, size_t idx);
+size_t fit_event_count(const fit_file_t* file);
+const fit_event_t* fit_get_event(const fit_file_t* file, size_t idx);
 void fit_close(fit_file_t* file);
 
 #endif

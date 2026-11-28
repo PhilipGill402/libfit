@@ -47,6 +47,13 @@ fit_file_t* fit_open(const char* pathname) {
     file->lap_count = 0;
     file->lap_capacity = 10;
 
+    file->events = malloc(sizeof(fit_event_t) * 10);
+    if (!file->events)
+        goto fit_open_cleanup;
+
+    file->event_count = 0;
+    file->event_capacity = 10;
+
     return file;
 
 fit_open_cleanup:
@@ -57,6 +64,7 @@ fit_open_cleanup:
         free(file->records);
         free(file->sessions);
         free(file->laps);
+        free(file->events);
         free(file);
     }
 
@@ -153,11 +161,25 @@ const fit_lap_t* fit_get_lap(const fit_file_t* file, size_t idx) {
     return &file->laps[idx];
 }
 
+size_t fit_event_count(const fit_file_t* file) {
+    return file->event_count;
+}
+
+const fit_event_t* fit_get_event(const fit_file_t* file, size_t idx) {
+    if (idx > file->event_count)
+        return NULL;
+
+    return &file->events[idx];
+}
+
 void fit_close(fit_file_t* file) {
     if (!file)
         return;
 
     free(file->records);
+    free(file->sessions);
+    free(file->events);
+    free(file->laps);
     fclose(file->stream);
     free(file);
 }

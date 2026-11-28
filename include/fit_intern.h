@@ -49,6 +49,10 @@ struct fit_file {
     size_t lap_count;
     size_t lap_capacity;
 
+    fit_event_t* events;
+    size_t event_count;
+    size_t event_capacity;
+
     uint8_t has_previous_timestamp;
     uint32_t previous_timestamp;
 };
