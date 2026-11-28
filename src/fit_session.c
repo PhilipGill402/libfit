@@ -39,7 +39,7 @@ fit_error_t fit_interpret_session_field(fit_session_t* session, const fit_field_
                 return FIT_ERR_FORMAT;
 
             session->sub_sport = (uint8_t)value->value.unsigned_value;
-            session->valid_fields |= FIT_SESSION_SPORT;
+            session->valid_fields |= FIT_SESSION_SUB_SPORT;
         } break;
 
         case FIT_SESSION_FIELD_TOTAL_ELAPSED_TIME: {

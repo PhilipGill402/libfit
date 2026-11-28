@@ -35,6 +35,8 @@
 struct fit_file {
     FILE* stream;
     
+    fit_file_id_t file_id;
+
     fit_record_t* records;
     size_t record_count;
     size_t record_capacity;

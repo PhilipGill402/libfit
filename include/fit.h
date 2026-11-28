@@ -4,6 +4,7 @@
 #include "fit_defs.h"
 #include "fit_record.h"
 #include "fit_session.h"
+#include "fit_file_id.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -12,6 +13,7 @@ typedef struct fit_file fit_file_t;
 
 fit_file_t* fit_open(const char* pathname);
 fit_error_t fit_parse(fit_file_t* file);
+const fit_file_id_t* fit_get_file_id(const fit_file_t* file);
 size_t fit_record_count(const fit_file_t* file);
 const fit_record_t* fit_get_record(const fit_file_t* file, size_t idx);
 size_t fit_session_count(const fit_file_t* file);

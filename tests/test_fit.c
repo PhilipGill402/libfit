@@ -30,6 +30,31 @@ static void print_record_data(const fit_record_t* record, size_t record_idx) {
         printf("\tDistance: %f\n", record->distance);
 }
 
+void print_file_id(const fit_file_id_t* file_id) {
+    printf("File ID:\n");
+    
+    if (file_id->valid_fields & FIT_FILE_ID_TYPE)
+        printf("\tType: %u\n", file_id->type);
+
+    if (file_id->valid_fields & FIT_FILE_ID_MANUFACTURER)
+        printf("\tManufacturer: %u\n", file_id->manufacturer);
+
+    if (file_id->valid_fields & FIT_FILE_ID_PRODUCT)
+        printf("\tProduct: %u\n", file_id->product);
+
+    if (file_id->valid_fields & FIT_FILE_ID_SERIAL_NUMBER)
+        printf("\tSerial Number: %u\n", file_id->serial_number);
+
+    if (file_id->valid_fields & FIT_FILE_ID_TIME_CREATED)
+        printf("\tTime Created: %u\n", file_id->time_created);
+
+    if (file_id->valid_fields & FIT_FILE_ID_NUMBER)
+        printf("\tNumber: %u\n", file_id->number);
+
+    if (file_id->valid_fields & FIT_FILE_ID_PRODUCT_NAME)
+        printf("\tProduct Name: %s\n", file_id->product_name);
+}
+
 int main(void) {
     fit_file_t* file = fit_open("tests/activity.fit");
     if (!file) {
@@ -48,6 +73,9 @@ int main(void) {
     
     printf("Records Parsed: %zu\n", fit_record_count(file));
     printf("Sessions Parsed: %zu\n", fit_session_count(file));
+
+    const fit_file_id_t* file_id = fit_get_file_id(file);
+    print_file_id(file_id);
     
     for (size_t i = 0; i < fit_session_count(file); ++i) {
         const fit_session_t* session = fit_get_session(file, i);

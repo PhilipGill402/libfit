@@ -23,6 +23,8 @@ fit_file_t* fit_open(const char* pathname) {
         goto fit_open_cleanup;
 
     file->stream = stream;
+
+    file->file_id = (fit_file_id_t){ 0 };
     
     file->records = malloc(sizeof(fit_record_t) * 10);
     if (!file->records)
@@ -104,6 +106,10 @@ parse_cleanup:
         fit_definition_free(&defs[i]);
 
     return err;
+}
+
+const fit_file_id_t* fit_get_file_id(const fit_file_t* file) {
+    return &file->file_id;
 }
 
 size_t fit_record_count(const fit_file_t* file) {

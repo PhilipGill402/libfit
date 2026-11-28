@@ -2,6 +2,7 @@
 #include "fit_intern.h"
 #include "fit_record.h"
 #include "fit_session.h"
+#include "fit_file_id.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -491,6 +492,7 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     
     fit_record_t record = { 0 };
     fit_session_t session = { 0 };
+    fit_file_id_t file_id = { 0 };
 
     if (compressed && definition->global_number == FIT_GLOBAL_RECORD) {
         record.timestamp = timestamp;
@@ -526,7 +528,10 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
         }
         
         switch(definition->global_number) {
-            case FIT_GLOBAL_FILE_ID: break;
+            case FIT_GLOBAL_FILE_ID: {
+                err = fit_interpret_file_id_field(&file_id, field, &value);
+            } break;
+
             case FIT_GLOBAL_SESSION: {
                 err = fit_interpret_session_field(&session, field, &value);
             } break;
@@ -565,6 +570,10 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     }
 
     switch (definition->global_number) {
+        case FIT_GLOBAL_FILE_ID: {
+            file->file_id = file_id;
+        } break;
+
         case FIT_GLOBAL_RECORD: {
             if (!fit_record_append(file, &record))
                 return FIT_ERR_MEMORY;
