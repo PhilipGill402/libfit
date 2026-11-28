@@ -3,6 +3,7 @@
 #include "fit_record.h"
 #include "fit_session.h"
 #include "fit_file_id.h"
+#include "fit_lap.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -12,6 +13,15 @@ static const uint16_t crc_table[16] = {
     0xA001, 0x6C00, 0x7800, 0xB401,
     0x5000, 0x9C01, 0x8801, 0x4400
 };
+
+static uint8_t fit_laps_realloc(fit_file_t* file) {
+    file->laps = realloc(file->laps, sizeof(fit_lap_t) * file->lap_capacity * 2);
+    if (!file->laps)
+        return 0;
+
+    file->lap_capacity *= 2;
+    return 1;
+}
 
 static uint8_t fit_records_realloc(fit_file_t* file) {
     file->records = realloc(file->records, sizeof(fit_record_t) * file->record_capacity * 2);
@@ -28,6 +38,17 @@ static uint8_t fit_sessions_realloc(fit_file_t* file) {
         return 0;
 
     file->session_capacity *= 2;
+    return 1;
+}
+
+static uint8_t fit_lap_append(fit_file_t* file, fit_lap_t* lap) {
+    while (file->lap_count >= file->lap_capacity) {
+        if (!fit_laps_realloc(file))
+            return 0;
+    }
+    
+    file->laps[file->lap_count++] = *lap;
+
     return 1;
 }
 
@@ -493,6 +514,7 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     fit_record_t record = { 0 };
     fit_session_t session = { 0 };
     fit_file_id_t file_id = { 0 };
+    fit_lap_t lap = { 0 };
 
     if (compressed && definition->global_number == FIT_GLOBAL_RECORD) {
         record.timestamp = timestamp;
@@ -536,7 +558,9 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
                 err = fit_interpret_session_field(&session, field, &value);
             } break;
 
-            case FIT_GLOBAL_LAP: break;
+            case FIT_GLOBAL_LAP: {
+                err = fit_interpret_lap_field(&lap, field, &value);
+            } break;
             
             case FIT_GLOBAL_RECORD: {
                 err = fit_interpret_record_field(&record, field, &value);
@@ -572,6 +596,11 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     switch (definition->global_number) {
         case FIT_GLOBAL_FILE_ID: {
             file->file_id = file_id;
+        } break;
+
+        case FIT_GLOBAL_LAP: {
+            if (!fit_lap_append(file, &lap))
+                return FIT_ERR_MEMORY;
         } break;
 
         case FIT_GLOBAL_RECORD: {

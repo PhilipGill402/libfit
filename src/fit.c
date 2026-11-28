@@ -40,6 +40,13 @@ fit_file_t* fit_open(const char* pathname) {
     file->session_count = 0;
     file->session_capacity = 3;
 
+    file->laps = malloc(sizeof(fit_lap_t) * 10);
+    if (!file->laps)
+        goto fit_open_cleanup;
+
+    file->lap_count = 0;
+    file->lap_capacity = 10;
+
     return file;
 
 fit_open_cleanup:
@@ -49,6 +56,7 @@ fit_open_cleanup:
     if (file) {
         free(file->records);
         free(file->sessions);
+        free(file->laps);
         free(file);
     }
 
@@ -132,6 +140,17 @@ const fit_session_t* fit_get_session(const fit_file_t* file, size_t idx) {
         return NULL;
 
     return &file->sessions[idx];
+}
+
+size_t fit_lap_count(const fit_file_t* file) {
+    return file->lap_count;
+}
+
+const fit_lap_t* fit_get_lap(const fit_file_t* file, size_t idx) {
+    if (idx > file->lap_count)
+        return NULL;
+
+    return &file->laps[idx];
 }
 
 void fit_close(fit_file_t* file) {

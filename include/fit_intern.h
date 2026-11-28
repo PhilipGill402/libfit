@@ -45,6 +45,10 @@ struct fit_file {
     size_t session_count;
     size_t session_capacity;
 
+    fit_lap_t* laps;
+    size_t lap_count;
+    size_t lap_capacity;
+
     uint8_t has_previous_timestamp;
     uint32_t previous_timestamp;
 };
