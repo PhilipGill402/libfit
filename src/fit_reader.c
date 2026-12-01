@@ -218,6 +218,7 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
         } break;
 
         case FIT_BASE_TYPE_ENUM:
+        case FIT_BASE_TYPE_U8ZBIT:
         case FIT_BASE_TYPE_U8BIT: {
             if (field->size != 1)
                 return FIT_ERR_UNSUPPORTED;
@@ -226,8 +227,8 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
             fit_error_t err = fit_decode_uint(buffer, 1, architecture, &val);
             if (err != FIT_OK)
                 return err;
-
-            value->is_valid = (val != 0xFF);
+            
+            value->is_valid = field->base_type == FIT_BASE_TYPE_U8ZBIT ? (val != 0) : (val != 0xFF);
             value->base_type = field->base_type;
             value->value.unsigned_value = val;
         } break;
@@ -245,7 +246,8 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
             value->base_type = field->base_type;
             value->value.signed_value = (raw < 0x8000) ? (int64_t)raw : (int64_t)raw - 65536;
         } break;
-
+        
+        case FIT_BASE_TYPE_U16ZBIT:
         case FIT_BASE_TYPE_U16BIT: {
             if (field->size != 2)
                 return FIT_ERR_UNSUPPORTED;
@@ -255,7 +257,7 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
             if (err != FIT_OK)
                 return err;
 
-            value->is_valid = (val != 0xFFFF);
+            value->is_valid = field->base_type == FIT_BASE_TYPE_U16ZBIT ? (val != 0) : (val != 0xFFFF);
             value->base_type = field->base_type;
             value->value.unsigned_value = val;
         } break;
@@ -273,7 +275,8 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
             value->base_type = field->base_type;
             value->value.signed_value = (raw < 0x80000000) ? (int64_t)raw : (int64_t)raw - 4294967296LL;
         } break;
-
+        
+        case FIT_BASE_TYPE_U32ZBIT:
         case FIT_BASE_TYPE_U32BIT: {
             if (field->size != 4)
                 return FIT_ERR_UNSUPPORTED;
@@ -283,7 +286,7 @@ static fit_error_t fit_decode_field(const uint8_t* buffer, const fit_field_defin
             if (err != FIT_OK)
                 return err;
 
-            value->is_valid = (val != 0xFFFFFFFF);
+            value->is_valid = field->base_type == FIT_BASE_TYPE_U32ZBIT ? (val != 0) : (val != 0xFFFFFFFF);
             value->base_type = field->base_type;
             value->value.unsigned_value = val;
         } break;
@@ -334,7 +337,7 @@ static void fit_value_free(fit_value_t* value) {
 static uint32_t fit_expand_timestamp(uint32_t previous_timestamp, uint8_t offset) {
     uint32_t timestamp = (previous_timestamp & ~0x1Fu) | (uint32_t)(offset & 0x1F);
 
-    if (offset < previous_timestamp)
+    if (timestamp < previous_timestamp)
         timestamp += 0x20u;
 
     return timestamp;
@@ -522,13 +525,14 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     if (!file || !file->stream || !definition || !record_header)
         return FIT_ERR_INVALID_ARGUMENT;
 
+    uint32_t timestamp = file->previous_timestamp;
+    uint8_t has_previous_timestamp = file->has_previous_timestamp;
     uint8_t compressed = (record_header->type == FIT_TIMESTAMP);
-    if (compressed && !file->has_previous_timestamp)
-        return FIT_ERR_FORMAT;
-
-    uint32_t timestamp = 0;
-    if (compressed)
+    
+    if (compressed) {
         timestamp = fit_expand_timestamp(file->previous_timestamp, record_header->data);
+        has_previous_timestamp = 1;
+    }
 
     
     fit_record_t record = { 0 };
@@ -537,10 +541,29 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
     fit_lap_t lap = { 0 };
     fit_event_t event = { 0 };
 
-    if (compressed && definition->global_number == FIT_GLOBAL_RECORD) {
-        record.timestamp = timestamp;
-        record.valid_fields |= FIT_RECORD_TIMESTAMP;
-    }
+    if (compressed) {
+        switch (definition->global_number) {
+            case FIT_GLOBAL_RECORD: {
+                record.timestamp = timestamp;
+                record.valid_fields |= FIT_RECORD_TIMESTAMP;
+            } break;
+
+            case FIT_GLOBAL_SESSION: {
+                session.timestamp = timestamp;
+                session.valid_fields |= FIT_SESSION_TIMESTAMP;
+            } break;
+
+            case FIT_GLOBAL_LAP: {
+                lap.timestamp = timestamp;
+                lap.valid_fields |= FIT_LAP_TIMESTAMP;
+            } break;
+
+            case FIT_GLOBAL_EVENT: {
+                event.timestamp = timestamp;
+                event.valid_fields |= FIT_EVENT_TIMESTAMP;
+            } break;
+        }
+    } 
 
     for (size_t i = 0; i < definition->num_fields; ++i) {
         const fit_field_definition_t* field = &definition->field_definitions[i];
@@ -569,6 +592,11 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
             fit_value_free(&value);
             return err;
         }
+
+        if (!compressed && field->field_number == FIT_FIELD_TIMESTAMP && value.is_valid && value.base_type == FIT_BASE_TYPE_U32BIT) {
+            timestamp = (uint32_t)value.value.unsigned_value;
+            has_previous_timestamp = 1;
+        }
         
         switch(definition->global_number) {
             case FIT_GLOBAL_FILE_ID: {
@@ -585,10 +613,6 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
             
             case FIT_GLOBAL_RECORD: {
                 err = fit_interpret_record_field(&record, field, &value);
-                if (!compressed && field->field_number == FIT_FIELD_TIMESTAMP && value.is_valid && value.base_type == FIT_BASE_TYPE_U32BIT) {
-                    file->previous_timestamp = (uint32_t)value.value.unsigned_value;
-                    file->has_previous_timestamp = 1;
-                }
             } break;
 
             case FIT_GLOBAL_EVENT: {
@@ -645,10 +669,37 @@ fit_error_t fit_parse_data(fit_file_t* file, const fit_definition_t* definition,
         default: break;
     }
 
-    if (compressed) {
-        file->previous_timestamp = timestamp;
-        file->has_previous_timestamp = 1;
+    file->previous_timestamp = timestamp;
+    file->has_previous_timestamp = has_previous_timestamp;
+
+    return FIT_OK;
+}
+
+fit_error_t fit_validate_file_crc(FILE* stream, uint64_t data_end) {
+    if (!stream)
+        return FIT_ERR_INVALID_ARGUMENT;
+    
+    if (fseek(stream, 0, SEEK_SET) != 0)
+        return FIT_ERR_IO;
+    
+    uint16_t crc = 0;
+    for (uint64_t i = 0; i < data_end; ++i) {
+        int byte = fgetc(stream);
+        if (byte == EOF)
+            return FIT_ERR_IO;
+
+        crc = fit_crc_update(crc, (uint8_t)byte);
     }
+
+    int low = fgetc(stream);
+    int high = fgetc(stream);
+
+    if (low == EOF || high == EOF)
+        return FIT_ERR_IO;
+
+    uint16_t stored_crc = (uint16_t)((uint16_t)low | ((uint16_t)high << 8));
+    if (crc != stored_crc)
+        return FIT_ERR_FORMAT;
 
     return FIT_OK;
 }

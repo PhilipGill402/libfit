@@ -74,6 +74,7 @@ fit_open_cleanup:
 fit_error_t fit_parse(fit_file_t* file) {
     fit_header_t header = { 0 };
     fit_definition_t defs[16] = { 0 };
+    uint8_t defined_defs[16] = { 0 };
     fit_error_t err = fit_parse_header(file, &header);
     if (err != FIT_OK)
         goto parse_cleanup;
@@ -105,7 +106,13 @@ fit_error_t fit_parse(fit_file_t* file) {
             
             fit_definition_free(&defs[record_header.local_number]);
             defs[record_header.local_number] = temp;
+            defined_defs[record_header.local_number] = 1;
         } else if (record_header.type == FIT_DATA || record_header.type == FIT_TIMESTAMP) {
+            if (!defined_defs[record_header.local_number]) {
+                err = FIT_ERR_FORMAT;
+                goto parse_cleanup;
+            }
+
             const fit_definition_t* def = &defs[record_header.local_number];
             err = fit_parse_data(file, def, &record_header);
             if (err != FIT_OK) {
@@ -115,8 +122,9 @@ fit_error_t fit_parse(fit_file_t* file) {
             }
         }
     }
-    
-    err = FIT_OK;
+
+    err = fit_validate_file_crc(file->stream, data_end);
+
 parse_cleanup:
     for (size_t i = 0; i < 16; ++i)
         fit_definition_free(&defs[i]);
@@ -133,7 +141,7 @@ size_t fit_record_count(const fit_file_t* file) {
 }
 
 const fit_record_t* fit_get_record(const fit_file_t* file, size_t idx) {
-    if (idx > file->record_count)
+    if (!file || idx >= file->record_count)
         return NULL;
 
     return &file->records[idx];
@@ -144,7 +152,7 @@ size_t fit_session_count(const fit_file_t* file) {
 }
 
 const fit_session_t* fit_get_session(const fit_file_t* file, size_t idx) {
-    if (idx > file->session_count)
+    if (!file || idx >= file->session_count)
         return NULL;
 
     return &file->sessions[idx];
@@ -155,7 +163,7 @@ size_t fit_lap_count(const fit_file_t* file) {
 }
 
 const fit_lap_t* fit_get_lap(const fit_file_t* file, size_t idx) {
-    if (idx > file->lap_count)
+    if (!file || idx >= file->lap_count)
         return NULL;
 
     return &file->laps[idx];
@@ -166,7 +174,7 @@ size_t fit_event_count(const fit_file_t* file) {
 }
 
 const fit_event_t* fit_get_event(const fit_file_t* file, size_t idx) {
-    if (idx > file->event_count)
+    if (!file || idx >= file->event_count)
         return NULL;
 
     return &file->events[idx];
@@ -175,6 +183,9 @@ const fit_event_t* fit_get_event(const fit_file_t* file, size_t idx) {
 void fit_close(fit_file_t* file) {
     if (!file)
         return;
+
+    if (file->file_id.valid_fields & FIT_FILE_ID_FIELD_PRODUCT_NAME)
+        free(file->file_id.product_name);
 
     free(file->records);
     free(file->sessions);

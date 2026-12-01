@@ -13,7 +13,7 @@ typedef struct fit_value fit_value_t;
 #define FIT_FILE_ID_FIELD_SERIAL_NUMBER 3
 #define FIT_FILE_ID_FIELD_TIME_CREATED  4
 #define FIT_FILE_ID_FIELD_NUMBER        5
-#define FIT_FILE_ID_FIELD_PRODUCT_NAME  6
+#define FIT_FILE_ID_FIELD_PRODUCT_NAME  8
 
 typedef enum {
     FIT_FILE_ID_TYPE            = 1 << 0,

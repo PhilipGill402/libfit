@@ -1,4 +1,4 @@
-CC := gcc
+CC := clang
 AR := ar
 CFLAGS := -std=c11 -Wall -Wextra -Wpedantic -g
 CPPFLAGS := -Iinclude
@@ -33,12 +33,12 @@ $(LIBRARY): $(OBJECTS)
 $(TEST_BIN): $(TEST_DIR)/test_fit.c $(LIBRARY)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIBRARY) -o $@
 
-# Compile tests without executing
+# Build and execute all tests
 test: $(TEST_BIN)
-
-# Build and run tests
-run: $(TEST_BIN)
 	./$(TEST_BIN)
+
+# Backward-compatible alias
+run: test
 
 # Remove generated files
 clean:

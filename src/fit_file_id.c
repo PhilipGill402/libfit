@@ -37,9 +37,9 @@ fit_error_t fit_interpret_file_id_field(fit_file_id_t* file_id, const fit_field_
         } break;
 
         case FIT_FILE_ID_FIELD_SERIAL_NUMBER: {
-            // we dont support this just yet 
-            break; 
-
+            if (value->base_type != FIT_BASE_TYPE_U32ZBIT)
+                return FIT_ERR_FORMAT;
+            
             file_id->serial_number = (uint32_t)value->value.unsigned_value;
             file_id->valid_fields |= FIT_FILE_ID_SERIAL_NUMBER;
         } break;
@@ -63,9 +63,9 @@ fit_error_t fit_interpret_file_id_field(fit_file_id_t* file_id, const fit_field_
         case FIT_FILE_ID_FIELD_PRODUCT_NAME: {
             if (value->base_type != FIT_BASE_TYPE_STRING)
                 return FIT_ERR_FORMAT;
-            
+             
             size_t len = strlen(value->value.str);
-            file_id->product_name = malloc(len);
+            file_id->product_name = malloc(len + 1);
             if (!file_id->product_name)
                 return FIT_ERR_MEMORY;
             strcpy(file_id->product_name, value->value.str);
