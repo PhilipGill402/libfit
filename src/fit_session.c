@@ -1,5 +1,5 @@
-#include "fit_session.h"
-#include "fit_intern.h"
+#include "intern/fit_session.h"
+#include "intern/fit_intern.h"
 
 fit_error_t fit_interpret_session_field(fit_session_t* session, const fit_field_definition_t* field, const fit_value_t* value) {
     if (!session || !field || !value)

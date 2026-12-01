@@ -7,7 +7,7 @@
  * IMPORTANT: Some tests intentionally fail if CRC and malformed-file checks
  * have not been implemented yet. Failed tests are not skipped.
  */
-#include "fit.h"
+#include "fit/parser.h"
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>

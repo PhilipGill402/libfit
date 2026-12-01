@@ -1,12 +1,12 @@
-#ifndef INCLUDE_FIT_H_
-#define INCLUDE_FIT_H_
+#ifndef INCLUDE_FIT_PARSER_H_
+#define INCLUDE_FIT_PARSER_H_
 
-#include "fit_defs.h"
-#include "fit_record.h"
-#include "fit_session.h"
-#include "fit_file_id.h"
-#include "fit_lap.h"
-#include "fit_event.h"
+#include "fit/fit_defs.h"
+#include "intern/fit_record.h"
+#include "intern/fit_session.h"
+#include "intern/fit_file_id.h"
+#include "intern/fit_lap.h"
+#include "intern/fit_event.h"
 #include <stddef.h>
 #include <stdint.h>
 

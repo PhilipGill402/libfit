@@ -1,5 +1,5 @@
-#include "fit_record.h"
-#include "fit_intern.h"
+#include "intern/fit_record.h"
+#include "intern/fit_intern.h"
 
 fit_error_t fit_interpret_record_field(fit_record_t* record, const fit_field_definition_t* field, const fit_value_t* value) {
     if (!record || !field || !value)

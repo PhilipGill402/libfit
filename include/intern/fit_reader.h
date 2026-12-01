@@ -1,9 +1,9 @@
-#ifndef INCLUDE_FIT_READER_H_
-#define INCLUDE_FIT_READER_H_
+#ifndef INCLUDE_INTERN_FIT_READER_H_
+#define INCLUDE_INTERN_FIT_READER_H_
 
 #include <stdint.h>
 #include <stdio.h>
-#include "fit_defs.h"
+#include "fit/fit_defs.h"
 
 typedef struct fit_file fit_file_t;
 typedef struct fit_record_header fit_record_header_t;

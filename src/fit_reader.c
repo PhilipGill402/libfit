@@ -1,10 +1,10 @@
-#include "fit_reader.h"
-#include "fit_intern.h"
-#include "fit_record.h"
-#include "fit_session.h"
-#include "fit_file_id.h"
-#include "fit_lap.h"
-#include "fit_event.h"
+#include "intern/fit_reader.h"
+#include "intern/fit_intern.h"
+#include "intern/fit_record.h"
+#include "intern/fit_session.h"
+#include "intern/fit_file_id.h"
+#include "intern/fit_lap.h"
+#include "intern/fit_event.h"
 #include <stdlib.h>
 #include <string.h>
 

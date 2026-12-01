@@ -1,8 +1,8 @@
-#ifndef INCLUDE_FIT_LAP_H_
-#define INCLUDE_FIT_LAP_H_
+#ifndef INCLUDE_INTERN_FIT_LAP_H_
+#define INCLUDE_INTERN_FIT_LAP_H_
 
 #include <stdint.h>
-#include "fit_defs.h"
+#include "fit/fit_defs.h"
 
 typedef struct fit_field_definition fit_field_definition_t;
 typedef struct fit_value fit_value_t;

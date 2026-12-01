@@ -1,5 +1,5 @@
-#include "fit_lap.h"
-#include "fit_intern.h"
+#include "intern/fit_lap.h"
+#include "intern/fit_intern.h"
 
 fit_error_t fit_interpret_lap_field(fit_lap_t* lap, const fit_field_definition_t* field, const fit_value_t* value) {
     if (!lap || !field || !value)

@@ -1,5 +1,5 @@
-#ifndef INCLUDE_FIT_DEFS_H_
-#define INCLUDE_FIT_DEFS_H_
+#ifndef INCLUDE_FIT_FIT_DEFS_H_
+#define INCLUDE_FIT_FIT_DEFS_H_
 
 typedef enum {
     FIT_OK = 0,

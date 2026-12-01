@@ -1,5 +1,5 @@
-#include "fit_event.h"
-#include "fit_intern.h"
+#include "intern/fit_event.h"
+#include "intern/fit_intern.h"
 
 fit_error_t fit_interpret_event_field(fit_event_t* event, const fit_field_definition_t* field, const fit_value_t* value) {
     if (!event || !field || !value)

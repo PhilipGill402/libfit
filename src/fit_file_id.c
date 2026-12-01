@@ -1,5 +1,5 @@
-#include "fit_file_id.h"
-#include "fit_intern.h"
+#include "intern/fit_file_id.h"
+#include "intern/fit_intern.h"
 #include <string.h>
 #include <stdlib.h>
 

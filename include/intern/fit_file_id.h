@@ -1,8 +1,8 @@
-#ifndef INCLUDE_FIT_FILE_ID_H_
-#define INCLUDE_FIT_FILE_ID_H_
+#ifndef INCLUDE_INTERN_FIT_FILE_ID_H_
+#define INCLUDE_INTERN_FIT_FILE_ID_H_
 
 #include <stdint.h>
-#include "fit_defs.h"
+#include "fit/fit_defs.h"
 
 typedef struct fit_field_definition fit_field_definition_t;
 typedef struct fit_value fit_value_t;
@@ -31,7 +31,7 @@ typedef struct fit_file_id {
     uint8_t type;
     uint16_t manufacturer;
     uint16_t product;
-    uint32_t serial_number; // TODO: add support once uint32z is supported
+    uint32_t serial_number;
     uint32_t time_created;
     uint16_t number;
     char* product_name;

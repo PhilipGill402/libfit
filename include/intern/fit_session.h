@@ -1,7 +1,7 @@
-#ifndef INCLUDE_FIT_SESSION_H_
-#define INCLUDE_FIT_SESSION_H_
+#ifndef INCLUDE_INTERN_FIT_SESSION_H_
+#define INCLUDE_INTERN_FIT_SESSION_H_
 
-#include "fit_defs.h"
+#include "fit/fit_defs.h"
 #include <stdint.h>
 
 typedef struct fit_value fit_value_t;

@@ -1,10 +1,10 @@
-#ifndef INCLUDE_FIT_INTERN_H_
-#define INCLUDE_FIT_INTERN_H_
+#ifndef INCLUDE_INTERN_FIT_INTERN_H_
+#define INCLUDE_INTERN_FIT_INTERN_H_
 
 #include <stdio.h>
 #include <stddef.h>
 #include <stdint.h>
-#include "fit.h"
+#include "fit/parser.h"
 
 #define FIT_DATA_TIMESTAMP      253
 #define FIT_DATA_HEART_RATE     3

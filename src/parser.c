@@ -1,6 +1,6 @@
-#include "fit.h"
-#include "fit_intern.h"
-#include "fit_reader.h"
+#include "fit/parser.h"
+#include "intern/fit_intern.h"
+#include "intern/fit_reader.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

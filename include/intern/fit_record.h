@@ -1,7 +1,7 @@
-#ifndef INCLUDE_FIT_RECORD_H_
-#define INCLUDE_FIT_RECORD_H_
+#ifndef INCLUDE_INTERN_FIT_RECORD_H_
+#define INCLUDE_INTERN_FIT_RECORD_H_
 
-#include "fit_defs.h"
+#include "fit/fit_defs.h"
 #include <stdint.h>
 
 typedef struct fit_field_definition fit_field_definition_t;
